@@ -1,0 +1,37 @@
+name: سعر الدولار اليومي
+
+# 07:00 بتوقيت القاهرة = 05:00 UTC (القاهرة UTC+2 في الشتا)
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch: # زر تشغيل يدوي
+
+permissions:
+  contents: write
+
+jobs:
+  update-rate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تحميل الكود
+        uses: actions/checkout@v4
+
+      - name: تجهيز بايثون
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: جلب السعر وكتابته في الملف
+        run: python script.py
+
+      - name: عمل commit للسطر الجديد
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/usd_egp.csv
+          if git diff --staged --quiet; then
+            echo "مفيش تغيير النهارده"
+          else
+            git commit -m "chore: سعر الدولار $(date -u +%Y-%m-%d)"
+            git push
+          fi
